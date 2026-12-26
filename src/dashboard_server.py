@@ -672,12 +672,13 @@ def create_app(config=None):
             response.headers["Cache-Control"] = "no-store"
         elif path.startswith("/dashboard/vendor/") or path.startswith("/dashboard/assets/"):
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-        elif path.startswith("/dashboard/") or path in ("/", "/index.html"):
+        elif path.startswith("/dashboard/") or path in ("/", "/index.html", "/model-check"):
             response.headers["Cache-Control"] = "no-cache"
         return response
 
     @app.get("/", include_in_schema=False)
     @app.get("/index.html", include_in_schema=False)
+    @app.get("/model-check", include_in_schema=False)
     def index():
         return FileResponse(DASHBOARD_DIR / "index.html")
 

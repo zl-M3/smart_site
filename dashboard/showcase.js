@@ -1,4 +1,5 @@
 import {renderCharts,workbook} from "./reports.js?v=9";
+const sharedModelPage = location.pathname === "/model-check";
 const THRESHOLD_KEYS={ppe:["ppe"],fire_smoke:["fire","smoke"],equipment:["equipment"]};
 let thresholdState=await loadThresholds();
 async function loadThresholds(){
@@ -753,7 +754,7 @@ async function fetchJSON(url, options) {
 
 function navigate() {
   const [requested,channel] = location.hash.slice(1).split("/");
-  page = Object.hasOwn(routes, requested) ? requested : "overview";
+  page = sharedModelPage ? "models" : Object.hasOwn(routes, requested) ? requested : "overview";
   document.body.dataset.page = page;
   if(!["overview","monitor"].includes(page)){hideAlert();pendingAlert=null;}
   setMenu(false);
@@ -948,7 +949,7 @@ function renderModels(data) {
       card.append(list);
     }
     if(THRESHOLD_KEYS[key]){
-      if(state==="ready") thresholdSetting(card,key);
+      if(!sharedModelPage && state==="ready") thresholdSetting(card,key);
       const actions=el("div",null,"model-actions");
       const test=makeImageTestButton(title,key,()=>thresholdFor(key,key==="ppe"?0.25:key==="equipment"?0.45:0.4));
       if(test){
@@ -1093,6 +1094,21 @@ async function refresh() {
   if(document.hidden) return;
   if (polling) return;
   polling = true;
+  if (sharedModelPage) {
+    try {
+      const status = await fetchJSON("/api/models/runtime");
+      const fingerprint = JSON.stringify(status);
+      if (fingerprint !== lastModels) renderModels(status);
+      lastModels = fingerprint;
+    } catch {
+      renderModels({});
+      lastModels = undefined;
+      byId("model-summary").textContent = "无法连接模型服务，请稍后重试";
+    } finally {
+      polling = false;
+    }
+    return;
+  }
   const results = await Promise.allSettled([
     fetchJSON("/api/status"),fetchJSON("/api/models/runtime"),
     fetchJSON("/api/alerts?limit=5"),
@@ -1197,8 +1213,14 @@ setupCameras();
 setupSummary();
 setupControls();
 setupModelEval();
+if (sharedModelPage) {
+  byId("menu-toggle").hidden = true;
+  byId("model-share").textContent = "选择模型后上传图片或 YOLO 格式验证集，由这台服务器运行检测。";
+  document.title = "局域网模型检测 · 智慧工地";
+} else {
   const {setupRemoteConnect}=await import("./remote-camera.js?v=2");
   setupRemoteConnect();
+}
 window.addEventListener("hashchange", navigate);
 navigate();
 renderModels({});
@@ -1225,7 +1247,7 @@ setInterval(()=>{
 
 const orbitStage = byId("orbit-stage");
 const sceneTools = select(".scene-tools");
-import("./site-twin.js?v=10").then(async ({createSiteTwin}) => {
+if (!sharedModelPage) import("./site-twin.js?v=10").then(async ({createSiteTwin}) => {
   const liveScene = await createSiteTwin(orbitStage, byId("orbit-pins"), cameras);
   scene = liveScene;
   byId("site-scene").classList.add("orbit-ready");
