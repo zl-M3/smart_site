@@ -194,6 +194,11 @@ def load_runtime_config(path=None):
         "equipment_weights": detectors["equipment"]["weights"],
         "detectors": detectors,
         "device": str(raw.get("device", "cpu")),
+        "class_conf": {
+            tag: {str(name): _as_float(value, f"class_conf.{tag}.{name}")
+                  for name, value in raw.get("class_conf", {}).get(tag, {}).items()}
+            for tag in ("ppe",)
+        },
         "conf_ppe": conf_ppe,
         "conf_fire": conf_fire,
         "conf_smoke": conf_smoke,

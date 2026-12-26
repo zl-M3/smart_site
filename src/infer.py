@@ -21,6 +21,7 @@ import numpy as np
 
 from runtime_config import (load_runtime_config, normalize_polygon_points,
                             resolve_cli_path, _as_float)
+from features.helmet_postprocess import filter_helmet_boxes
 from detectors.registry import load_detectors
 from detectors.yolov5 import find_person_class
 from features.alert_rules import (
@@ -280,6 +281,7 @@ def run_detection(cfg, detectors, model_status, person_idx, models_dir, idx, img
     if not detectors:
         raise RuntimeError("没有可用的检测模块，请查看 models.json")
     _, raw_ppe, ppe_names = outputs.get("ppe", ("ppe", None, []))
+    raw_ppe = filter_helmet_boxes(raw_ppe, ppe_names, cfg.get("conf_ppe"), cfg.get("class_conf", {}).get("ppe", {}))
     _, raw_fire, fire_names = outputs.get("fire_smoke", ("fire_smoke", None, []))
     _, raw_equipment, equipment_names = outputs.get("equipment", ("equipment", None, []))
     if raw_fire is not None:
@@ -435,7 +437,7 @@ def main(argv=None, *, controls_ready=False):
             return
         for tag, detector in detectors.items():
             if tag == "ppe":
-                detector.conf = cfg["conf_ppe"]
+                detector.conf = min([cfg["conf_ppe"], *cfg.get("class_conf", {}).get("ppe", {}).values()])
             elif tag == "fire_smoke":
                 detector.conf = min(cfg["conf_fire"], cfg["conf_smoke"])
             elif tag == "equipment":

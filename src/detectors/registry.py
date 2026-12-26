@@ -31,6 +31,8 @@ def load_detectors(config, device):
             detector = YoloV5Detector(tag, spec["weights"], device, confidence[tag],
                                       config["iou"], config["imgsz"])
             if tag == "ppe":
+                detector.conf = min([detector.conf, *config.get("class_conf", {}).get("ppe", {}).values()])
+            if tag == "ppe":
                 names = {str(name).lower().replace("-", "").replace("_", "").replace(" ", "")
                          for name in detector.names}
                 if not {"hardhat", "nohardhat"} <= names:

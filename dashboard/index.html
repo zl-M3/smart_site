@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/dashboard/showcase.css?v=10">
 <link rel="stylesheet" href="/dashboard/center.css?v=10">
 <script src="/dashboard/vendor/echarts.min.js" defer></script>
-<script type="module" src="/dashboard/showcase.js?v=17"></script>
+<script type="module" src="/dashboard/showcase.js?v=18"></script>
 <link rel="stylesheet" href="/dashboard/monitor-controls.css?v=1">
 </head>
 <body data-page="overview">
@@ -141,6 +141,7 @@
 <dialog id="playback"><header class="panel-head"><h2 id="replay-name">历史回放</h2><button class="control" data-dismiss>关闭 ×</button></header><video controls muted playsinline></video><div id="replay-list"></div></dialog>
 <dialog id="model-test"><header class="panel-head"><h2>图片测试 · 服务器推理</h2><button class="control" data-dismiss>关闭 ×</button></header>
 <p>图片会上传到本机服务端，由服务端使用当前 PyTorch 权重推理并返回检测框，不在浏览器内本地推理。</p>
+<label id="helmet-hires-option" hidden><input type="checkbox" id="helmet-hires"> 安全帽高精度模式（640）</label>
 <input type="file" id="test-file" accept="image/*"><canvas id="test-picture"></canvas><p id="test-result"></p></dialog>
 <dialog id="model-eval"><header class="panel-head"><h2 id="eval-title">验证集评估</h2><button class="control" data-dismiss>关闭 ×</button></header>
 <div class="eval-body">

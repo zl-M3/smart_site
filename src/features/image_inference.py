@@ -33,6 +33,7 @@ class ImageInferenceService:
     """按模型 tag 缓存已加载的 PyTorch 模型，串行执行单图推理并返回归一化检测框。"""
 
     def __init__(self, config):
+        self.helmet_thresholds = config.get("class_conf", {}).get("ppe", {})
         self.weights = {}
         detectors_cfg = config.get("detectors") or {}
         for tag, key in TAG_WEIGHT_KEYS.items():
@@ -78,7 +79,13 @@ class ImageInferenceService:
         with self._lock:
             model, names = self._get_model(tag)
             started = time.perf_counter()
-            raw = predict(model, img, float(conf), use_iou, size)
+            if tag == "ppe":
+                from features.helmet_postprocess import filter_helmet_boxes
+                candidate_conf = min([float(conf), *self.helmet_thresholds.values()])
+                raw = predict(model, img, candidate_conf, use_iou, size)
+                raw = filter_helmet_boxes(raw, names, conf, self.helmet_thresholds)
+            else:
+                raw = predict(model, img, float(conf), use_iou, size)
             elapsed_ms = (time.perf_counter() - started) * 1000.0
         ignored = IGNORED_TEST_CLASSES.get(tag, set())
         boxes = []

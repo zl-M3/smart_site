@@ -22,7 +22,10 @@ conf:
   fire: 0.4
   smoke: 0.4
   # 施工机械/车辆（设备检测 9 类模型）置信度阈值
-  equipment: 0.48
+  equipment: 0.4
+# 按类别覆盖阈值，留空沿用上面的模型阈值。修改后重启。
+class_conf:
+  ppe: {}  # 可填写 Hardhat、NO-Hardhat、Person
 iou: 0.45
 imgsz: 320
 # 烟火模型每 N 帧推理一次（1=每帧；间隔帧复用上次结果，降低 CPU 占用）

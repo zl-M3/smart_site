@@ -382,6 +382,7 @@ function makeImageTestButton(title,key,getThreshold){
   test.onclick=()=>{
     const picker=byId("test-file"),canvas=byId("test-picture"),result=byId("test-result");
     const dialog=byId("model-test");
+    byId("helmet-hires-option").hidden=key!=="ppe";
     picker.value="";
     canvas.hidden=true;
     result.textContent=title+" · 请选择图片上传本机服务端推理（真实 PyTorch 权重与 runtime.yaml 阈值）";
@@ -404,7 +405,7 @@ function makeImageTestButton(title,key,getThreshold){
         result.textContent=title+" · 正在上传本机服务端并推理…";
         const form=new FormData();
         form.append("file",file,file.name||"image.jpg");
-        form.append("imgsz",String(IMAGE_TEST_SIZES[key]||320));
+        form.append("imgsz",String(key==="ppe" && byId("helmet-hires").checked ? 640 : (IMAGE_TEST_SIZES[key]||320)));
         form.append("conf",String(threshold));
         const response=await fetch(`/api/models/${encodeURIComponent(key)}/test`,{method:"POST",body:form});
         let data=null;
