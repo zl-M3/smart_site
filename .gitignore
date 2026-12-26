@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+runs/
+demo/infer_out/
+.idea/
+.vscode/
+.pytest_cache/
+.venv/
+*.tmp
+.remote/

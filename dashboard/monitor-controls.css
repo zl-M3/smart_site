@@ -1,0 +1,29 @@
+#follow{padding:7px 12px;font-size:12px;color:#80eaff;background:#092536e8;border:1px solid #277491;border-radius:6px;pointer-events:auto;cursor:pointer}
+#follow[aria-pressed=false]{color:#9bb4c7;background:#142738}
+#alert-focus{pointer-events:auto;position:fixed;left:clamp(12px,1.5vw,36px);top:80px;z-index:12;width:clamp(250px,21vw,368px);max-height:calc(100dvh - 96px);overflow:auto;padding:14px;border-radius:10px;border:1px solid #ac5554;background:#101e2ef7;box-shadow:0 12px 42px #0008}
+#alert-focus header{display:flex;justify-content:space-between;align-items:center;color:#ff9786;font-size:16px}
+#alert-focus p{font-size:13px;color:#b8d3df;margin:7px 0 10px}
+#alert-focus img,#alert-focus video{width:100%;max-height:32vh;object-fit:contain;background:#000;display:block;margin:10px 0}
+#alert-focus button{cursor:pointer}
+#alert-close{font-size:22px;color:#fff;background:transparent;border:0}
+#orbit-pins .located{z-index:9}
+@media(max-width:740px){
+  #alert-focus{top:55px;left:8px;width:200px;padding:8px}
+  #alert-focus img,#alert-focus video{max-height:18vh}
+  #follow,.hud-top .mode-badge{padding:6px;font-size:11px}
+  .hud-top>div{gap:4px}.hud-top .hud-brand{font-size:13px}
+}
+@media(max-width:520px){.hud-top .hud-brand{display:none}.hud-top>div:last-child{margin:auto}#alert-focus{width:170px}#alert-focus .control{font-size:11px;padding:6px}.lab-transport label{margin-left:auto}}
+
+@media(min-width:620px){
+  .expanded #orbit-stage,.expanded #orbit-pins{inset:0}
+  #orbit-stage,#orbit-pins{transition:none}
+}
+body.alert-open[data-page=overview] #hud-left>section:first-child{visibility:hidden}
+@media(max-width:1060px){.tabs{gap:clamp(8px,1.8vw,17px)}.tabs a{font-size:13px}}
+@media(max-width:520px){.tabs{gap:5px;overflow-x:auto}.tabs a{font-size:11px;padding:0 1px}.lab-row select{max-width:61vw}}
+
+.camera-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+#camera-power[data-paused=true]{color:#80ffdc;border-color:#29c8a5;background:#093d38}
+#camera-power[data-paused=false]{color:#ffbaae;border-color:#cb7568;background:#412732}
+#camera-power:disabled{opacity:.6;cursor:wait}

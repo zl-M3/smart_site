@@ -1,0 +1,81 @@
+device: cpu
+detectors:
+  ppe:
+    enabled: true
+    weights: weights/helmet/best.pt
+  fire_smoke:
+    enabled: true
+    weights: weights/fire_smoke/best.pt
+  equipment:
+    enabled: true
+    weights: weights/equipment/best.pt
+# 推理与 Web 大屏统一运行配置
+# 默认使用云端全量训练权重（显式 --ppe-weights / --fire-weights 仍可覆盖）
+# 热更新说明：conf / iou / imgsz / polygon / alert_cooldown_s / save_alert_snapshots /
+#   fire_interval 修改后运行中的推理会自动生效；device / detectors（含权重）需重启。
+
+# 各模型独立置信度阈值（Fire/Smoke 按验证集校准；独立测试集用于复核）
+conf:
+  # 0.50 更容易召回安全帽/未戴帽小目标；误报多可在“模型管理”页调高
+  ppe: 0.4
+  # Fire / Smoke 阈值由验证集 320 输入选定
+  fire: 0.4
+  smoke: 0.4
+  # 施工机械/车辆（设备检测 9 类模型）置信度阈值
+  equipment: 0.48
+iou: 0.45
+imgsz: 320
+# 烟火模型每 N 帧推理一次（1=每帧；间隔帧复用上次结果，降低 CPU 占用）
+fire_interval: 2
+
+# 推理输出目录（detections.json / state.json / latest.jpg）
+output_dir: demo/infer_out
+dashboard_port: 8765
+alert_db: runs/alerts/events.sqlite3
+# 同一目标的同类型违规记录间隔（秒）
+# 同一目标告警冷却秒数：首次告警后 60 秒内摄像头持续提示，但后端不重复计入
+alert_cooldown_s: 60
+# 大屏判断实时状态/最新画面是否过期的阈值（秒）
+latest_stale_s: 5
+
+# 仅在产生新告警时保存一张证据图，可设为 false 关闭。
+save_alert_snapshots: true
+# 告警记录与证据图保留天数（0=永久保留）；大屏服务启动时及每 6 小时清理一次
+alert_retention_days: 30
+
+# 多机位配置（纯 CPU 最多同时接入 3 路；每路独立状态/画面，共享推理调度）
+# type: local 为本机摄像头/RTSP/本地视频；type: browser 为其他电脑登录大屏后开启摄像头接入
+# 本机 source 支持：摄像头编号（如 0）、RTSP/HTTP 地址、本地视频路径；loop=true 时本地视频循环播放
+# 不传 --source 启动时自动按下列启用机位运行；传 --source 仍按单路模式运行
+max_cameras: 3
+# 本机机位目标帧率（CPU 实测 PPE@320 约 15 帧/秒，单路 5 FPS 可保持流畅）
+camera_fps: 5
+cameras:
+  - id: cam1
+    name: 1号位·本机入口
+    code: P1
+    type: local
+    source: "0"
+    enabled: true
+    loop: true
+  - id: cam2
+    name: 2号位·远程接入
+    code: P2
+    type: browser
+    enabled: true
+    fps: 4
+  - id: cam3
+    name: 3号位·远程接入
+    code: P3
+    type: browser
+    enabled: true
+    fps: 4
+
+# 大屏监听地址：0.0.0.0 允许同局域网其他电脑访问；仅本机使用可改回 127.0.0.1
+dashboard_host: 0.0.0.0
+# 远程摄像头接入码（留空则不校验；建议局域网多设备演示时设置一个简单口令）
+remote_access_code: ""
+# 浏览器调用摄像头需要 HTTPS：填写证书路径后大屏和 WebSocket 将以 https/wss 启动
+# 可用 mkcert 生成本机/局域网可信证书；两项要么都填要么都留空
+# ssl_certfile: certs/local.pem
+# ssl_keyfile: certs/local-key.pem

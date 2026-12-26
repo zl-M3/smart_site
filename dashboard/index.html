@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101619">
+<title>智慧工地 · 安全指挥中心</title>
+<link rel="stylesheet" href="/dashboard/showcase.css?v=10">
+<link rel="stylesheet" href="/dashboard/center.css?v=10">
+<script src="/dashboard/vendor/echarts.min.js" defer></script>
+<script type="module" src="/dashboard/showcase.js?v=16"></script>
+<link rel="stylesheet" href="/dashboard/monitor-controls.css?v=1">
+</head>
+<body data-page="overview">
+<div id="presentation-menu" class="presentation-menu">
+  <header class="topbar" id="menu-drawer" inert>
+    <a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>智慧工地<b>安全指挥中心</b></span></a>
+    <nav class="tabs" aria-label="页面导航">
+      <a href="#overview">工地总览</a><a href="#monitor">AI 监控</a><a href="#connect">摄像头接入</a><a href="#events">告警中心</a><a href="#models">模型管理</a>
+    </nav>
+    <div class="top-actions"><span id="clock" class="clock"></span><button id="fullscreen" class="control compact" type="button" aria-label="切换全屏">⛶ <span>全屏</span></button></div>
+  </header>
+  <button class="menu-handle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-drawer"><i aria-hidden="true"></i>导航</button>
+</div>
+<button class="menu-shade" id="menu-shade" tabindex="-1" aria-label="收起导航" hidden></button>
+<main>
+  <div class="page-heading">
+    <div><div class="kicker"><span></span> 智慧工地 / <span id="breadcrumb">总览</span></div><h1 id="page-title">工地安全总览</h1></div>
+    <div class="page-tools"><span id="connection" class="connection"><i></i>连接中</span><a class="control" href="/dashboard/legacy.html">原版大屏 ↗</a></div>
+  </div>
+  <section id="page-overview" class="page" aria-label="工地数字沙盘">
+    <div class="scene-shell" id="site-scene">
+      <div id="concept-viewport" role="region" aria-label="工地沙盘静态预览">
+        <div class="concept-plane" id="concept-plane">
+          <img id="scene-fallback" src="/dashboard/assets/showcase/site-concept.png" alt="完工建筑群的蓝色数字沙盘概念效果" draggable="false">
+        </div>
+      </div>
+      <div id="orbit-stage" role="region" aria-label="可环绕查看的工地三维沙盘"></div>
+      <div id="orbit-pins"></div>
+      <div class="scene-vignette"></div>
+      <div id="pin-preview" hidden><img alt=""><span></span></div>
+      <div class="hud-top">
+        <div class="hud-brand"><span class="brand-mark"><i></i><i></i><i></i></span>智慧工地<span>安全指挥中心</span></div>
+        <div><time id="hud-clock"></time><button id="follow" aria-pressed="true">告警联动 · 开</button></div>
+      </div>
+      <div id="hud-left" class="hud-panel">
+        <section><h2>工地概况</h2><div class="overview-data" id="metrics"></div></section>
+        <section><h2>近七日告警</h2><div class="spark" id="trend-small"></div></section>
+      </div>
+      <div id="hud-right" class="hud-panel">
+        <section><h2>最近告警<a href="#events">全部 ↗</a></h2><div id="hud-events"></div></section>
+        <section><h2>模型状态<a href="#models">管理 ↗</a></h2><div id="hud-models"></div></section>
+      </div>
+      <div class="scene-dock">
+        <button id="panel-toggle">隐藏面板</button>
+        <button id="rotate" aria-pressed="false">自动环绕</button>
+        <button id="aerial">俯视</button>
+        <button id="front">正视</button>
+        <button id="panorama">全景</button>
+        <button id="light">日间</button>
+        <span id="scene-instructions">正在加载三维沙盘</span>
+        <span class="scene-gesture"></span>
+        <div class="scene-tools" hidden><button type="button" data-scene="plus" aria-label="放大沙盘">+</button><button type="button" data-scene="minus" aria-label="缩小沙盘">−</button><button type="button" data-scene="reset" aria-label="恢复沙盘视角">↺</button></div>
+      </div>
+    </div>
+  </section>
+<section id="page-monitor" class="page" hidden aria-labelledby="page-title">
+    <div class="video-tools">
+      <div id="layouts"><button data-size="1" aria-pressed="true">单画面</button><button data-size="4">四宫格</button><button data-size="9">九宫格</button></div>
+      <div id="capture-tools"><button id="boxes" aria-pressed="true">检测框</button><button id="capture">截图</button><button id="record">录像</button><button id="history">回放</button></div>
+    </div>
+    <div class="monitor-grid">
+      <article class="panel">
+        <header class="panel-head"><div><span class="eyebrow">FIELD MONITOR</span><h2 id="camera-name">主入口</h2></div><div class="camera-actions"><button class="control compact" id="camera-power" type="button">关闭摄像头</button><button class="control compact" id="open-frame" type="button">放大画面</button></div></header>
+        <div id="wall" hidden></div><div class="feed large-feed" data-feed><img class="feed-image" alt="安全检测画面"><div class="feed-empty">等待检测画面</div><span class="feed-badge"><i></i><b data-feed-mode>等待接入</b></span></div>
+        <div id="video-stats"></div><footer class="panel-foot"><span id="monitor-source">检测数据源</span><time id="monitor-time">—</time></footer>
+      </article>
+      <aside class="side-stack">
+        <article class="panel"><header class="panel-head"><div><span class="eyebrow">CAMERAS</span><h2>监控点位</h2></div><a class="small-link" href="#overview">返回沙盘 ↗</a></header><nav id="camera-list" aria-label="切换监控点位"></nav></article>
+        <article class="panel"><header class="panel-head"><div><span class="eyebrow">FRAME ANALYSIS</span><h2>当前画面识别</h2></div><span id="frame-count" class="chip">—</span></header><div class="counts" id="current-counts"></div></article>
+        <article class="panel alerts-panel"><header class="panel-head"><div><span class="eyebrow">INCIDENTS</span><h2>全场最近告警</h2></div><a class="small-link" href="#events">全部 ↗</a></header><div id="monitor-alerts" class="recent"></div></article>
+      </aside>
+    </div>
+  </section>
+  <section id="page-connect" class="page" hidden aria-labelledby="page-title">
+    <article class="panel connect-panel">
+      <header class="panel-head"><div><span class="eyebrow">REMOTE CAMERA</span><h2>用本机摄像头接入大屏</h2></div></header>
+      <p id="connect-hint">点击开启后，本机摄像头会按机位帧率推送到本机大屏用于 AI 检测。</p>
+      <div class="connect-form">
+        <label>设备名称<input id="connect-name" maxlength="24" placeholder="例如：张三的电脑"></label>
+        <label id="connect-code-wrap" hidden>接入码<input id="connect-code" type="password" maxlength="32" placeholder="向管理员获取"></label>
+        <button id="connect-start" class="control primary" type="button">开启摄像头并接入</button>
+        <button id="connect-stop" class="control" type="button" hidden>停止接入</button>
+      </div>
+      <video id="connect-video" autoplay muted playsinline hidden></video>
+      <p id="connect-status" role="status">正在检查可用机位…</p>
+    </article>
+  </section>
+  <section id="page-events" class="page" hidden aria-labelledby="page-title">
+    <div class="reports">
+      <article class="panel"><h2>近七日告警 <small id="compare"></small></h2><div id="trend"></div></article>
+      <article class="panel"><h2>七日类型分布</h2><div id="types"></div></article>
+    </div>
+    <nav id="event-summary" aria-label="按处置状态筛选"></nav>
+    <article class="panel">
+      <header class="panel-head event-head"><div><span class="eyebrow">INCIDENT REGISTER</span><h2>告警记录</h2></div><div class="filter-row">
+      <input type="date" id="event-date" aria-label="告警日期">
+      <select id="event-camera" aria-label="摄像头"><option value="">全部来源</option></select>
+      <select id="event-type" aria-label="告警类型"><option value="">全部类型</option></select>
+      <label class="filter">处置状态<select id="event-filter"><option value="">全部</option><option value="unprocessed">待处理</option><option value="processing">处理中</option><option value="closed">已闭环</option></select></label><button id="export" class="control compact">导出 Excel</button></div></header>
+      <div class="event-scroll"><table class="event-table"><thead><tr><th>告警</th><th>来源</th><th>时间</th><th>置信度</th><th>处置状态</th><th><span class="sr-only">操作</span></th></tr></thead><tbody id="event-rows"></tbody></table></div>
+      <p id="events-message" class="empty" hidden></p>
+      <footer class="panel-foot pager"><span id="event-total"></span><div><button class="control compact" id="event-prev" type="button">上一页</button><button class="control compact" id="event-next" type="button">下一页</button></div></footer>
+    </article>
+  </section>
+  <section id="page-models" class="page" hidden aria-labelledby="page-title">
+    <p id="model-summary"></p><div class="model-grid" id="all-models"></div>
+  </section>
+  <footer class="main-footer"><span>智慧工地安全指挥中心</span><span>本地推理 <i></i> 工地数据与检测画面保存在本机</span></footer>
+</main>
+<aside id="alert-focus" hidden aria-live="polite">
+  <header><strong id="alert-title"></strong><button id="alert-close" aria-label="关闭联动预览">×</button></header>
+  <p id="alert-meta"></p>
+  <video id="alert-video" playsinline controls muted hidden></video>
+  <img id="alert-photo" alt="告警截图" hidden>
+  <div class="camera-actions"><button class="control compact" id="alert-detail">查看证据</button><a class="small-link" id="alert-back"></a></div>
+</aside>
+<dialog id="evidence-dialog">
+ <header class="panel-head"><div><span class="eyebrow" id="detail-kicker">INCIDENT EVIDENCE</span><h2 id="detail-title">告警详情</h2></div><button class="control compact" type="button" id="dialog-close" aria-label="关闭">关闭 ×</button></header>
+ <div class="dialog-image"><img id="detail-image" alt="检测证据"><p id="detail-empty" hidden>暂无图片</p></div>
+ <p id="detail-meta" class="detail-meta"></p>
+ <div id="timeline"></div>
+ <form id="closure-form">
+  <label>处置状态<select name="status"><option value="unprocessed">待处理</option><option value="processing">处理中</option><option value="closed">已闭环</option></select></label>
+  <label>处置人<input name="operator" maxlength="40" placeholder="填写处置人"></label>
+  <label class="wide">备注<textarea name="note" rows="2" maxlength="300" placeholder="填写处置结果"></textarea></label>
+  <div class="wide form-footer"><span id="closure-message" role="status"></span><button class="control primary" type="submit">保存处置</button></div>
+ </form>
+</dialog>
+<dialog id="playback"><header class="panel-head"><h2 id="replay-name">历史回放</h2><button class="control" data-dismiss>关闭 ×</button></header><video controls muted playsinline></video><div id="replay-list"></div></dialog>
+<dialog id="model-test"><header class="panel-head"><h2>图片测试 · 服务器推理</h2><button class="control" data-dismiss>关闭 ×</button></header>
+<p>图片会上传到本机服务端，由服务端使用当前 PyTorch 权重推理并返回检测框，不在浏览器内本地推理。</p>
+<input type="file" id="test-file" accept="image/*"><canvas id="test-picture"></canvas><p id="test-result"></p></dialog>
+<dialog id="model-eval"><header class="panel-head"><h2 id="eval-title">验证集评估</h2><button class="control" data-dismiss>关闭 ×</button></header>
+<div class="eval-body">
+<p class="eval-note">验证集需为 YOLO 格式：图片 + 同名 .txt 标签（每行 class cx cy w h，归一化坐标）。可选择包含 images 与 labels 的文件夹，或直接上传 ZIP 压缩包；单次最多 300 张图片。</p>
+<div class="eval-controls">
+<label class="control eval-picker">选择验证集文件夹<input type="file" id="eval-folder" webkitdirectory multiple></label>
+<label class="control eval-picker">选择 ZIP 压缩包<input type="file" id="eval-zip" accept=".zip"></label>
+<label class="eval-size">推理尺寸<select id="eval-size"><option value="320">320</option><option value="416">416</option><option value="640">640</option></select></label>
+<button class="control primary" id="eval-run" type="button" disabled>开始评估</button>
+</div>
+<p id="eval-file-info" class="eval-info">尚未选择验证集</p>
+<p id="eval-status" class="eval-info" role="status"></p>
+<div id="eval-results" hidden></div>
+</div></dialog>
+</body></html>
+
+

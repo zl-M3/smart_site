@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>智慧工地综合驾驶舱 · 安全监控中心</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%230B1E33'/%3E%3Cpath d='M20 5 33 11v10c0 7-6 11-13 14C13 32 7 28 7 21V11z' fill='none' stroke='%2338BDF8' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/dashboard/styles.css">
+  <script src="/dashboard/vendor/echarts.min.js" defer></script>
+  <script src="/dashboard/data-provider.js" defer></script>
+  <script src="/dashboard/app.js" defer></script>
+</head>
+<body>
+  <div class="screen-viewport">
+    <div id="screen-stage" class="screen-stage">
+      <header class="topbar">
+        <div class="brand">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 35 10v12c0 8-7 13-15 16C12 35 5 30 5 22V10z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 21h18M14 21v-6M26 21v-6M20 12v9M11 23h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <div><h1>智慧工地综合驾驶舱</h1><p>SMART CONSTRUCTION SITE · AI SAFETY COCKPIT</p></div>
+        </div>
+        <nav class="view-tabs" aria-label="视图切换">
+          <button type="button" class="nav-tab active" data-view="overview">综合态势</button>
+          <button type="button" class="nav-tab" data-view="monitor">AI 安全监控</button>
+        </nav>
+        <div class="topbar-actions">
+          <span id="signal" class="signal offline">连接中</span>
+          <span id="clock" class="clock">--</span>
+          <a class="top-btn" href="/" style="display:inline-flex;align-items:center;text-decoration:none" title="返回新版大屏">返回新版 ↗</a>
+          <button id="pure-toggle" class="top-btn" type="button" title="切换演示标识显示 / 纯净验收模式">演示标识：开</button>
+          <button id="history-open" class="top-btn primary" type="button">▤ 告警记录</button>
+          <button id="screen-fullscreen" class="top-btn" type="button" title="切换浏览器全屏">全屏</button>
+        </div>
+      </header>
+
+      <!-- 视图一：综合态势 -->
+      <main id="view-overview" class="view active">
+        <section class="kpi-band" aria-label="核心指标">
+          <button type="button" class="kpi-card" id="kpi-card-alerts" title="点击检索今日告警记录">
+            <div class="kpi-top"><span class="kpi-label">今日 AI 告警</span><span class="src-badge src-real">真实接口</span></div>
+            <div class="kpi-value-row"><strong id="kpi-today-count" class="kpi-value accent-amber">--</strong><span class="kpi-unit">起</span></div>
+            <div id="kpi-today-sub" class="kpi-sub">按北京时间自然日统计 SQLite 去重事件</div>
+          </button>
+          <div class="kpi-card" id="kpi-card-closure">
+            <div class="kpi-top"><span class="kpi-label">今日隐患闭环率</span><span class="src-badge src-hybrid">真实告警·数据库闭环</span></div>
+            <div class="kpi-value-row"><strong id="kpi-closure-rate" class="kpi-value accent-green">--</strong></div>
+            <div id="kpi-closure-sub" class="kpi-sub">未处理 0 · 处理中 0 · 已闭环 0</div>
+          </div>
+          <div class="kpi-card mock-kpi" data-mock-panel="labor">
+            <div class="mock-content">
+              <div class="kpi-top"><span class="kpi-label">在场作业人数</span><span class="mock-badge">演示数据</span></div>
+              <div class="kpi-value-row"><strong id="kpi-labor-count" class="kpi-value">--</strong><span class="kpi-unit">人</span></div>
+              <div id="kpi-labor-sub" class="kpi-sub">闸机实名制统计</div>
+            </div>
+            <div class="mock-pending">数据接入中 · 未接闸机接口</div>
+          </div>
+          <div class="kpi-card mock-kpi" data-mock-panel="env">
+            <div class="mock-content">
+              <div class="kpi-top"><span class="kpi-label">扬尘噪声环境</span><span class="mock-badge">演示数据</span></div>
+              <div class="kpi-value-row"><strong id="kpi-env-main" class="kpi-value">--</strong><span class="kpi-unit" id="kpi-env-unit">PM10 μg/m³</span></div>
+              <div id="kpi-env-sub" class="kpi-sub">--</div>
+            </div>
+            <div class="mock-pending">数据接入中 · 未接传感器</div>
+          </div>
+          <div class="kpi-card mock-kpi" data-mock-panel="machine">
+            <div class="mock-content">
+              <div class="kpi-top"><span class="kpi-label">特种设备在线</span><span class="mock-badge">演示数据</span></div>
+              <div class="kpi-value-row"><strong id="kpi-device-count" class="kpi-value">--</strong><span class="kpi-unit">台</span></div>
+              <div id="kpi-device-sub" class="kpi-sub">--</div>
+            </div>
+            <div class="mock-pending">数据接入中 · 未接物联网关</div>
+          </div>
+        </section>
+
+        <div class="overview-grid">
+          <!-- 左栏三块标准业务面板 -->
+          <aside class="side-col">
+            <section class="panel side-panel" data-mock-panel="labor">
+              <div class="panel-head"><h2>劳务实名制管理</h2><div class="head-tools"><span class="mock-badge">演示数据</span><button type="button" class="text-btn" data-topic="labor">详情</button></div></div>
+              <div class="mock-content side-panel-body">
+                <div id="labor-summary" class="mini-summary">--</div>
+                <div class="labor-body">
+                  <div id="labor-pie" class="chart-box"></div>
+                  <div id="labor-posts" class="keypost-list"></div>
+                </div>
+              </div>
+              <div class="mock-pending">数据接入中<br><small>未接入劳务实名制闸机接口</small></div>
+            </section>
+
+            <section class="panel side-panel" data-mock-panel="env">
+              <div class="panel-head"><h2>环境监测与喷淋联动</h2><div class="head-tools"><span class="mock-badge">演示数据</span><button type="button" class="text-btn" data-topic="env">详情</button></div></div>
+              <div class="mock-content side-panel-body">
+                <div class="gauge-row">
+                  <div id="gauge-pm25" class="gauge-box"></div>
+                  <div id="gauge-pm10" class="gauge-box"></div>
+                  <div id="gauge-noise" class="gauge-box"></div>
+                </div>
+                <div id="env-trend" class="chart-box env-trend-box"></div>
+                <div id="env-spray" class="status-strip">--</div>
+              </div>
+              <div class="mock-pending">数据接入中<br><small>未接入扬尘噪声传感器</small></div>
+            </section>
+
+            <section class="panel side-panel" data-mock-panel="machine">
+              <div class="panel-head"><h2>起重机械安全监控</h2><div class="head-tools"><span class="mock-badge">演示数据</span><button type="button" class="text-btn" data-topic="machine">详情</button></div></div>
+              <div class="mock-content side-panel-body">
+                <div id="crane-list" class="crane-list"></div>
+                <div id="elevator-row" class="elevator-row"></div>
+                <button type="button" class="panel-link-btn" data-topic="machine">塔机力矩曲线与吊钩可视化 →</button>
+              </div>
+              <div class="mock-pending">数据接入中<br><small>未接入塔机黑匣子与升降机网关</small></div>
+            </section>
+          </aside>
+
+          <!-- 中央：数字孪生沙盘 + 大视频与真实告警 -->
+          <section class="center-col">
+            <div class="panel sandbox-panel">
+              <div class="panel-head">
+                <h2>数字孪生一张图</h2>
+                <div class="sandbox-legend">
+                  <span><i class="lg-dot real"></i>真实 AI 点位</span>
+                  <span><i class="lg-dot demo"></i>演示机位</span>
+                  <span><i class="lg-dot dev"></i>业务监测点</span>
+                  <span class="sandbox-tip">点击点位联动下方视频与弹窗</span>
+                </div>
+              </div>
+              <div id="sandbox-stage" class="sandbox-stage">
+                <img class="sandbox-bg" src="/dashboard/assets/mock/sandbox.webp" alt="工地 2.5D 总平面沙盘" draggable="false">
+                <button type="button" class="sandbox-pin" data-pin-id="cam-main" data-type="camera" data-real="true" data-label-pos="right" data-label="P1 主入口 AI 枪机" data-filter-source="" style="left:30.5%;top:85%">
+                  <i class="pin-dot"></i><span class="pin-label">P1 主入口 AI 枪机<em class="pin-tag real">真实</em></span>
+                </button>
+                <button type="button" class="sandbox-pin" data-pin-id="crane-1" data-type="crane" data-real="false" data-label-pos="right" data-label="T1 · 1# 塔机监测" style="left:30.75%;top:29.4%">
+                  <i class="pin-dot"></i><span class="pin-label">T1 · 1# 塔机</span>
+                </button>
+                <button type="button" class="sandbox-pin" data-pin-id="risk-pit" data-type="danger" data-real="false" data-label-pos="left" data-label="D1 · 深基坑监测" style="left:37.25%;top:44.4%">
+                  <i class="pin-dot"></i><span class="pin-label">D1 · 深基坑监测</span>
+                </button>
+                <button type="button" class="sandbox-pin" data-pin-id="env-north" data-type="env" data-real="false" data-label-pos="right" data-label="M1 · 北门扬尘站" style="left:86.5%;top:23.2%">
+                  <i class="pin-dot"></i><span class="pin-label">M1 · 北门扬尘站</span>
+                </button>
+                <button type="button" class="sandbox-pin" data-pin-id="cam-south" data-type="camera" data-real="false" data-label-pos="right" data-mock-img="/dashboard/assets/mock/site-cam-3.webp" data-label="P2 加工棚机位" style="left:55.5%;top:80.6%">
+                  <i class="pin-dot"></i><span class="pin-label">P2 加工棚机位<em class="pin-tag demo">演示</em></span>
+                </button>
+                <button type="button" class="sandbox-pin" data-pin-id="cam-gate2" data-type="camera" data-real="false" data-label-pos="left" data-mock-img="/dashboard/assets/mock/site-cam-2.webp" data-label="P3 2# 东门机位" style="left:75.4%;top:92.35%">
+                  <i class="pin-dot"></i><span class="pin-label">P3 2# 东门机位<em class="pin-tag demo">演示</em></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="center-bottom">
+              <section id="ov-video-panel" class="panel video-panel">
+                <div class="panel-head">
+                  <h2 id="ov-video-title">实时 AI 检测画面</h2>
+                  <div class="head-tools">
+                    <span id="ov-video-src-tag" class="src-badge src-real">真实接口</span>
+                    <button id="ov-video-zoom" type="button" class="mini-btn">放大</button>
+                    <button type="button" class="mini-btn" data-goto-view="monitor">AI 安监 →</button>
+                  </div>
+                </div>
+                <div id="ov-video-box" class="video-box">
+                  <img id="ov-latest-frame" class="video-img" alt="实时检测画面" hidden>
+                  <img id="ov-mock-frame" class="video-img" alt="演示机位画面" hidden>
+                  <div id="ov-video-placeholder" class="video-placeholder">等待摄像头或演示图像</div>
+                  <div id="ov-video-pending" class="video-pending" hidden>数据接入中<br><small>纯净验收模式不展示模拟机位贴图</small></div>
+                  <span id="ov-video-badge" class="video-badge">连接中</span>
+                  <span id="ov-mock-tag" class="mock-overlay-tag" hidden>演示机位</span>
+                  <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+                </div>
+                <div class="video-foot">
+                  <span><i class="lg-dot real"></i>正常检测</span>
+                  <span><i class="lg-dot danger"></i>违规告警</span>
+                  <span><i class="lg-dot pend"></i>待确认</span>
+                  <span id="ov-video-foot-note" class="foot-note">双模型本地推理 · 离线不上传</span>
+                </div>
+              </section>
+
+              <section class="panel ov-alert-panel">
+                <div class="panel-head">
+                  <h2>实时告警流</h2>
+                  <div class="head-tools">
+                    <button id="ov-filter-reset" type="button" class="mini-btn" hidden>全部点位</button>
+                    <button id="ov-open-history" type="button" class="mini-btn">历史检索</button>
+                  </div>
+                </div>
+                <div class="closure-strip">
+                  <span class="cs-pend">未处理 <b id="ov-c-unprocessed">0</b></span>
+                  <span class="cs-prog">处理中 <b id="ov-c-processing">0</b></span>
+                  <span class="cs-done">已闭环 <b id="ov-c-closed">0</b></span>
+                </div>
+                <div class="alert-scroll-wrap">
+                  <div id="ov-alerts" class="alert-list"></div>
+                  <button id="ov-new-alerts-pill" type="button" class="new-alerts-pill" hidden>↑ 有新告警</button>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <!-- 右栏三块 -->
+          <aside class="side-col">
+            <section class="panel side-panel" data-mock-panel="risk">
+              <div class="panel-head"><h2>危大工程监测</h2><div class="head-tools"><span class="mock-badge">演示数据</span><button type="button" class="text-btn" data-topic="risk">详情</button></div></div>
+              <div class="mock-content side-panel-body">
+                <div class="risk-cards">
+                  <div class="risk-mini"><span>深基坑水平位移</span><b id="risk-pit-val" class="amber-text">-- mm</b><small id="risk-pit-sub">报警阈值 20.0 mm</small></div>
+                  <div class="risk-mini"><span>高支模架体沉降</span><b id="risk-form-val" class="green-text">-- mm</b><small id="risk-form-sub">报警阈值 10.0 mm</small></div>
+                </div>
+                <div id="risk-chart" class="chart-box risk-chart-box"></div>
+              </div>
+              <div class="mock-pending">数据接入中<br><small>未接入基坑与高支模传感器</small></div>
+            </section>
+
+            <section class="panel side-panel" data-mock-panel="progress">
+              <div class="panel-head"><h2>形象进度与产值</h2><div class="head-tools"><span class="mock-badge">演示数据</span><button type="button" class="text-btn" data-topic="progress">详情</button></div></div>
+              <div class="mock-content side-panel-body">
+                <div id="progress-bars" class="progress-bars"></div>
+                <div id="progress-output" class="status-strip">--</div>
+              </div>
+              <div class="mock-pending">数据接入中<br><small>未接入工程进度台账</small></div>
+            </section>
+
+            <section class="panel side-panel algo-status-panel">
+              <div class="panel-head"><h2>AI 算法运行状态</h2><div class="head-tools"><span class="src-badge src-real">真实接口</span></div></div>
+              <div class="side-panel-body">
+                <div class="ov-model-row">
+                  <div class="ov-model-info"><b>PPE 安全防护</b><small>独立测试集 mAP@0.5（60图）</small></div>
+                  <strong id="ov-ppe-map" class="ov-model-map">--</strong>
+                </div>
+                <div class="ov-model-row fire">
+                  <div class="ov-model-info"><b>FireSmoke 烟火</b><small>独立测试集 mAP@0.5（4092图）</small></div>
+                  <strong id="ov-fire-map" class="ov-model-map">--</strong>
+                </div>
+                <div class="ov-mini-grid">
+                  <div><span>当前画面人数</span><b id="ov-current-people">--</b></div>
+                  <div><span>处理帧数</span><b id="ov-frame-count">--</b></div>
+                  <div><span>去重抑制</span><b id="ov-suppressed">--</b></div>
+                  <div><span>验证集最佳 mAP50</span><b id="ov-val-map-note">--</b></div>
+                </div>
+                <button type="button" class="panel-link-btn accent-link" data-goto-view="algorithm">进入「算法实力」看 PR / 混淆矩阵 →</button>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </main>
+
+      <!-- 视图二：AI 安全监控（原三栏主体迁入，视频区放大，训练曲线移至算法实力） -->
+      <main id="view-monitor" class="view">
+        <div class="monitor-grid">
+          <aside class="mon-left">
+            <section class="panel overview">
+              <div class="panel-head"><h2>现场监测</h2><span>LIVE</span></div>
+              <div class="person-metric"><div><span>当前画面人员</span><strong id="current-people">--</strong><small>人</small></div><div class="person-icon" aria-hidden="true">◎</div></div>
+              <div id="live-stats" class="live-stats"></div>
+            </section>
+            <section class="panel model-panel">
+              <div class="panel-head"><h2>模型性能</h2><span>YOLOv5 v7.0</span></div>
+              <div class="model-card">
+                <span>安全防护 PPE · 验证集最佳 mAP@0.5</span>
+                <strong id="ppe-map">--</strong>
+                <small id="ppe-sub">--</small>
+                <div class="test-map-line">独立测试集 mAP@0.5：<b>0.7018</b>（P 0.869 / R 0.637）</div>
+              </div>
+              <div class="model-card fire-card">
+                <span>烟火 FireSmoke · 验证集最佳 mAP@0.5</span>
+                <strong id="fire-map">--</strong>
+                <small id="fire-sub">--</small>
+                <div class="test-map-line">独立测试集 mAP@0.5：<b>0.6602</b>（P 0.713 / R 0.642）</div>
+              </div>
+            </section>
+          </aside>
+
+          <section class="panel camera-panel" id="mon-video-panel">
+            <div class="panel-head">
+              <h2>实时视频监控</h2>
+              <div class="head-tools"><span>双模型检测 · 电子围栏 · 30 秒去重</span><button id="mon-video-zoom" type="button" class="mini-btn">放大</button></div>
+            </div>
+            <div id="video-box" class="video-box">
+              <img id="latest-frame" alt="实时检测画面" hidden>
+              <div id="mon-video-placeholder" class="video-placeholder">等待摄像头或演示图像</div>
+              <span id="video-badge" class="video-badge">等待连接</span>
+              <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+            </div>
+            <div class="legend"><span><i class="lg-dot real"></i>正常检测</span><span><i class="lg-dot danger"></i>违规告警</span><span><i class="lg-dot pend"></i>烟火待确认</span><span><i class="lg-dot zone"></i>电子围栏</span></div>
+          </section>
+
+          <aside class="mon-right">
+            <section class="panel alert-panel">
+              <div class="panel-head"><h2>实时告警</h2><div class="head-tools"><button id="mon-algo-open" type="button" class="mini-btn algo-open-btn" title="查看模型训练曲线与官方评估报告">算法实力</button><span class="alert-status">● 事件流</span></div></div>
+              <div class="alert-sub">同目标 30 秒去重 · 点击告警卡片可查看证据并处置闭环</div>
+              <div class="alert-scroll-wrap">
+                <div id="alerts" class="alert-list"></div>
+                <button id="mon-new-alerts-pill" type="button" class="new-alerts-pill" hidden>↑ 有新告警</button>
+              </div>
+            </section>
+            <section class="panel class-panel">
+              <div class="panel-head"><h2>累计识别类别</h2><span>检测框</span></div>
+              <div id="stats" class="class-stats"></div>
+            </section>
+          </aside>
+        </div>
+      </main>
+
+      <footer class="stage-footer">
+        <span><b class="dot"></b> 本地离线运行 · 画面不上传 · 无外部 CDN 依赖</span>
+        <span id="meta">等待数据</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Toast 与各弹窗放在缩放舞台外，保证任意分辨率下文字原生清晰 -->
+  <aside id="toast" class="toast level-danger" role="alert" hidden>
+    <i class="toast-icon">!</i>
+    <div class="toast-body"><b id="toast-title">安全告警</b><p id="toast-text"></p></div>
+    <button id="toast-close" type="button" aria-label="关闭提示">×</button>
+  </aside>
+
+  <dialog id="history-dialog">
+    <div class="dialog-head">
+      <div><h2>告警历史记录</h2><p>检索 SQLite 持久化安全隐患、查看现场证据并处置闭环</p></div>
+      <button id="history-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="filters">
+      <label>告警类别<select id="history-type"><option value="">全部</option><option value="PPE_NO_HARDHAT">未佩戴安全帽</option><option value="PPE_NO_SAFETY_VEST">未穿反光背心</option><option value="ZONE_OUT">人员越界</option><option value="FIRE_SMOKE">烟火告警</option></select></label>
+      <label>来源<input id="history-source" placeholder="camera:0"></label>
+      <label>开始时间<input id="history-start" type="datetime-local"></label>
+      <label>结束时间<input id="history-end" type="datetime-local"></label>
+      <label>闭环状态<select id="history-closure-filter"><option value="">全部</option><option value="unprocessed">未处理</option><option value="processing">处理中</option><option value="closed">已闭环</option></select></label>
+      <button id="history-search" class="primary" type="button">查询</button>
+      <button id="history-today-btn" type="button">今日告警</button>
+      <button id="history-export" type="button">导出当前页</button>
+      <button id="history-legacy-import" type="button" hidden>迁移旧处置记录</button>
+    </div>
+    <div class="history-body">
+      <div class="table-wrap">
+        <table><thead><tr><th>时间</th><th>告警类型</th><th>类别</th><th>置信度</th><th>来源</th><th>目标编号</th><th>记录编号</th><th>检测状态</th><th>处置闭环</th></tr></thead><tbody id="history-list"></tbody></table>
+      </div>
+      <div class="detail-wrap"><h3>记录详情与处置</h3><div id="history-detail">点击记录查看详情</div></div>
+    </div>
+    <div class="pagination"><button id="history-prev" type="button">上一页</button><span id="history-page">--</span><button id="history-next" type="button">下一页</button></div>
+  </dialog>
+
+  <dialog id="alert-detail-dialog" class="detail-dialog">
+    <div class="dialog-head">
+      <div><h2 id="ad-title">告警详情</h2><p>现场抓拍证据与处置闭环流转（数据库持久化）</p></div>
+      <button id="ad-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="ad-body">
+      <div class="ad-evidence-box">
+        <img id="ad-evidence" alt="告警证据图" hidden>
+        <div id="ad-evidence-empty" class="empty">该告警暂无证据截图</div>
+        <div id="ad-evidence-legend" class="ad-evidence-legend" hidden>亮黄粗框：本条告警目标 ｜ 细灰框：同画面其他检测 ｜ 青色细线与 ZONE：电子围栏</div>
+      </div>
+      <div class="ad-side">
+        <div id="ad-meta" class="ad-meta"></div>
+        <div class="closure-editor">
+          <h4>处置状态</h4>
+          <div id="ad-status-seg" class="seg-group">
+            <button type="button" data-closure-status="unprocessed" class="seg-btn">未处理</button>
+            <button type="button" data-closure-status="processing" class="seg-btn">处理中</button>
+            <button type="button" data-closure-status="closed" class="seg-btn">已闭环</button>
+          </div>
+          <label class="form-label">处置人<input id="ad-operator" type="text" placeholder="值班安全员" maxlength="40"></label>
+          <label class="form-label">处置备注<textarea id="ad-note" rows="3" placeholder="填写整改情况、复查结果等说明" maxlength="300"></textarea></label>
+          <div class="editor-foot"><button id="ad-save" type="button" class="primary">保存处置记录</button><small id="ad-saved-hint"></small></div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="topic-dialog" class="topic-dialog">
+    <div class="dialog-head">
+      <div><h2 id="topic-title">模块详情</h2><p id="topic-sub">专题业务演示数据</p></div>
+      <button id="topic-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <div id="topic-body" class="topic-body"></div>
+  </dialog>
+
+  <dialog id="image-preview-dialog" class="image-preview-dialog">
+    <div class="dialog-head"><div><h2 id="ip-title">图像预览</h2></div><button id="ip-close" type="button" aria-label="关闭">×</button></div>
+    <div class="ip-body"><img id="ip-img" alt="报告大图预览"></div>
+  </dialog>
+
+  <dialog id="algo-dialog" class="algo-dialog">
+    <div class="dialog-head">
+      <div><h2>算法实力 · 模型训练与评估报告</h2><p>本地训练曲线（ECharts）与官方 PR / F1 / 混淆矩阵原图 · 验证集峰值与独立测试集口径分列</p></div>
+      <button id="algo-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="algo-dialog-body">
+      <section class="algo-band">
+        <div class="algo-top-card"><span>PPE · 验证集最佳 mAP@0.5</span><strong id="algo-ppe-val">--</strong><small id="algo-ppe-val-sub">训练曲线自动汇总</small></div>
+        <div class="algo-top-card test"><span>PPE · 独立测试集 mAP@0.5</span><strong>0.7018</strong><small>mAP@0.5:0.95 0.3823 · 60 图 / 476 实例</small></div>
+        <div class="algo-top-card"><span>FireSmoke · 验证集最佳 mAP@0.5</span><strong id="algo-fire-val">--</strong><small id="algo-fire-val-sub">训练曲线自动汇总</small></div>
+        <div class="algo-top-card test"><span>FireSmoke · 独立测试集 mAP@0.5</span><strong>0.6602</strong><small>mAP@0.5:0.95 0.3466 · 4092 图 / 5141 实例</small></div>
+        <div class="algo-top-card warn-note">
+          <span>汇报弱项提示 · 未戴安全帽</span>
+          <b>NO-Hardhat mAP@0.5 = 0.459 · R = 0.537</b>
+          <small>演示请选光线好、人员清晰角度</small>
+          <div class="algo-refresh-row"><button id="algo-refresh-charts" type="button" class="mini-btn">刷新训练曲线</button><small id="algo-chart-time"></small></div>
+        </div>
+      </section>
+      <div class="algo-main">
+        <div class="algo-charts">
+          <section class="panel chart-panel"><div class="panel-head"><h2>PPE · 训练损失趋势</h2><span>50 EPOCHS · ECharts</span></div><div id="chart-loss-ppe" class="echart-fill"></div></section>
+          <section class="panel chart-panel"><div class="panel-head"><h2>FireSmoke · 训练损失趋势</h2><span>50 EPOCHS · ECharts</span></div><div id="chart-loss-fire" class="echart-fill"></div></section>
+          <section class="panel chart-panel"><div class="panel-head"><h2>PPE · P / R / mAP@0.5 趋势</h2><span>验证集逐轮</span></div><div id="chart-metric-ppe" class="echart-fill"></div></section>
+          <section class="panel chart-panel"><div class="panel-head"><h2>FireSmoke · P / R / mAP@0.5 趋势</h2><span>验证集逐轮</span></div><div id="chart-metric-fire" class="echart-fill"></div></section>
+        </div>
+        <aside class="panel report-panel">
+          <div class="panel-head">
+            <h2>官方训练与独立测试图</h2>
+            <div class="head-tools">
+              <button type="button" class="algo-tab active" data-algo-model="PPE">PPE</button>
+              <button type="button" class="algo-tab" data-algo-model="FireSmoke">FireSmoke</button>
+            </div>
+          </div>
+          <div id="report-gallery" class="report-gallery">
+            <figure class="report-thumb" data-title="PPE PR 曲线（训练验证）"><img data-report-file="PR_curve.png" alt="PR 曲线"><figcaption>PR 曲线 · 验证集</figcaption></figure>
+            <figure class="report-thumb" data-title="PPE F1 置信度曲线"><img data-report-file="F1_curve.png" alt="F1 曲线"><figcaption>F1 曲线 · 验证集</figcaption></figure>
+            <figure class="report-thumb" data-title="PPE 混淆矩阵（训练验证）"><img data-report-file="confusion_matrix.png" alt="混淆矩阵"><figcaption>混淆矩阵 · 验证集</figcaption></figure>
+            <figure class="report-thumb" data-title="PPE 训练总览 results.png"><img data-report-file="results.png" alt="results 训练总览"><figcaption>训练总览 results</figcaption></figure>
+            <figure class="report-thumb test-thumb" data-title="独立测试集 PR 曲线"><img data-report-file="test_PR.png" alt="独立测试集 PR 曲线"><figcaption>PR 曲线 · 独立测试集</figcaption></figure>
+            <figure class="report-thumb test-thumb" data-title="独立测试集混淆矩阵"><img data-report-file="test_confusion_matrix.png" alt="独立测试集混淆矩阵"><figcaption>混淆矩阵 · 独立测试集</figcaption></figure>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
